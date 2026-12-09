@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PY 启动器 · 可视化控制台</title>
+<style>
+:root{
+  --bg:#f4f6fc; --card:#fff; --ink:#20263a; --sub:#79829b; --line:#e6e9f3;
+  --brand:#5368f5; --brand2:#8a5cf6; --ok:#18a96b; --warn:#e59a12; --err:#e2504b;
+  --shadow:0 6px 24px rgba(40,52,100,.08); --radius:16px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Microsoft YaHei","Segoe UI",system-ui,-apple-system,sans-serif;font-size:14px}
+button,input,select{font-family:inherit;font-size:14px}
+button{cursor:pointer;border:0;transition:.16s}
+button:disabled{opacity:.45;cursor:not-allowed}
+.wrap{max-width:1320px;margin:0 auto;padding:22px 24px 40px}
+
+/* ---------- 顶部 ---------- */
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.logo{width:46px;height:46px;border-radius:14px;flex:none;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+  display:grid;place-items:center;font-size:23px;box-shadow:0 6px 18px rgba(83,104,245,.32)}
+h1{margin:0;font-size:20px;letter-spacing:.5px}
+.sub{margin:3px 0 0;color:var(--sub);font-size:12.5px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:#eafaf1;color:#12825a;
+  border:1px solid #c9efdb;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:600}
+.badge.bad{background:#fff0ef;color:#c03b36;border-color:#f8d3d0}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.spacer{flex:1}
+.btn{padding:9px 15px;border-radius:10px;background:#fff;color:var(--ink);
+  border:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.02)}
+.btn:hover{border-color:#c9d0ea;transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+  border:0;box-shadow:0 5px 14px rgba(83,104,245,.28);font-weight:600}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--sub)}
+.btn.ghost:hover{background:#eceffa;color:var(--ink)}
+.btn.sm{padding:7px 12px;font-size:12.5px;border-radius:9px}
+.btn.danger{color:#c03b36;border-color:#f3d2cf}
+.btn.danger:hover{background:#fff3f2}
+
+/* ---------- 引导条 ---------- */
+.guide{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  background:linear-gradient(100deg,#eef1ff,#f7f0ff);border:1px solid #e0e4ff;
+  border-radius:14px;padding:13px 18px;margin-bottom:20px;font-size:13px}
+.guide b{color:var(--brand)}
+.step{display:inline-flex;align-items:center;gap:7px}
+.step i{width:21px;height:21px;border-radius:50%;background:#fff;color:var(--brand);
+  display:grid;place-items:center;font-style:normal;font-weight:700;font-size:12px;
+  box-shadow:0 1px 4px rgba(83,104,245,.18)}
+.arrow{color:#b9c0db}
+
+/* ---------- 布局 ---------- */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,46%);gap:20px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden}
+.panel-head{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid var(--line)}
+.panel-head h2{margin:0;font-size:15px}
+.panel-head .count{background:#eef1ff;color:var(--brand);border-radius:99px;
+  padding:2px 9px;font-size:11.5px;font-weight:700}
+.panel-body{padding:16px 18px}
+
+/* ---------- 项目卡片 ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));gap:13px}
+.card{border:1px solid var(--line);border-radius:13px;padding:14px;background:#fcfdff;
+  display:flex;flex-direction:column;gap:9px;transition:.18s}
+.card:hover{border-color:#c8d0f5;box-shadow:0 6px 18px rgba(70,90,170,.09);transform:translateY(-2px)}
+.card.running{border-color:#bfe6d2;background:#f7fdfa}
+.card-top{display:flex;align-items:center;gap:9px}
+.ico{width:34px;height:34px;border-radius:10px;background:#eef1ff;color:var(--brand);
+  display:grid;place-items:center;font-size:17px;flex:none}
+.card.running .ico{background:#e3f7ec;color:var(--ok)}
+.cname{font-weight:700;font-size:14px;word-break:break-all;line-height:1.3}
+.cpath{color:var(--sub);font-size:11px;word-break:break-all;line-height:1.4;
+  max-height:30px;overflow:hidden}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:11px;padding:3px 8px;border-radius:99px;background:#f0f2f9;color:#6a7390}
+.tag.blue{background:#eaf0ff;color:#4260d8}
+.tag.green{background:#e7f8ef;color:#12825a}
+.tag.amber{background:#fff5e4;color:#a8700a}
+.tag.red{background:#ffeded;color:#c03b36}
+select.entry{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:9px;
+  background:#fff;color:var(--ink);font-size:12px;outline:none}
+select.entry:focus{border-color:var(--brand)}
+.cbtns{display:flex;gap:7px;flex-wrap:wrap}
+.cbtns .btn{flex:1;min-width:74px}
+.empty{text-align:center;padding:42px 16px;color:var(--sub)}
+.empty .big{font-size:40px;margin-bottom:10px}
+
+/* ---------- 设置 ---------- */
+.settings{background:#fbfcff;border:1px solid var(--line);border-radius:13px;padding:14px;margin-bottom:14px}
+.settings h3{margin:0 0 11px;font-size:13px;color:var(--sub);font-weight:700;letter-spacing:.4px}
+.switches{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:12px}
+label.sw{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:12.5px}
+label.sw input{accent-color:var(--brand);width:15px;height:15px;cursor:pointer}
+.field{display:flex;align-items:center;gap:9px;margin-top:9px}
+.field label{width:76px;flex:none;color:var(--sub);font-size:12.5px}
+.field input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);
+  border-radius:9px;outline:none;background:#fff}
+.field input:focus{border-color:var(--brand)}
+.hint{color:var(--sub);font-size:11.5px;line-height:1.6;margin-top:10px}
+
+/* ---------- 日志 ---------- */
+.logbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:11px 16px;
+  background:#f8f9fe;border-bottom:1px solid var(--line)}
+.status{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600}
+.status .dot{background:#b9c0db}
+.status.live .dot{background:var(--ok);box-shadow:0 0 0 4px rgba(24,169,107,.14);animation:pulse 1.3s infinite}
+.status.fail .dot{background:var(--err)}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(24,169,107,.05)}}
+#logbox{height:440px;overflow:auto;background:#111622;color:#d7dcea;padding:14px 16px;
+  font:12.5px/1.75 Consolas,"Cascadia Mono","Microsoft YaHei",monospace;
+  white-space:pre-wrap;word-break:break-all}
+#logbox .l-info{color:#8fb4ff}
+#logbox .l-ok{color:#6ee2a8}
+#logbox .l-warn{color:#f5cd78}
+#logbox .l-err{color:#ff8f8a}
+#logbox .l-step{color:#c3a4ff;font-weight:600}
+#logbox .l-cmd{color:#8d9ab5}
+#logbox .l-sep{color:#3d475e}
+#logbox .l-plain{color:#d7dcea}
+#logbox .l-hint{color:#ffe08a;font-weight:600;background:rgba(255,224,138,.07);
+  border-left:3px solid #e5b64a;padding:2px 0 2px 9px;margin:3px 0}
+.logfoot{padding:10px 16px;border-top:1px solid var(--line);display:flex;
+  align-items:center;gap:10px;color:var(--sub);font-size:11.5px;flex-wrap:wrap}
+
+footer{text-align:center;color:#a3abc0;font-size:11.5px;margin-top:26px;line-height:1.8}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);
+  background:#20263a;color:#fff;padding:11px 20px;border-radius:11px;font-size:13px;
+  box-shadow:0 10px 30px rgba(0,0,0,.22);opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:80vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.bad{background:#b53b36}
+@media(max-width:980px){.grid{grid-template-columns:1fr}#logbox{height:340px}.wrap{padding:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="logo">▶</div>
+  <div>
+    <h1>PY 启动器 · 可视化控制台</h1>
+    <p class="sub">点一下就跑，自动装依赖、实时看日志 —— 不用记任何命令</p>
+  </div>
+  <div class="spacer"></div>
+  <span id="envBadge" class="badge"><span class="dot"></span>正在检测环境…</span>
+  <button class="btn sm" onclick="openDir('launcher')">📂 打开启动器文件夹</button>
+  <button class="btn sm" onclick="refresh()">🔄 刷新列表</button>
+  <button class="btn sm danger" onclick="shutdown()">⏻ 退出控制台</button>
+</header>
+
+<div class="guide">
+  <span class="step"><i>1</i><b>把项目文件夹</b>整个放进启动器目录</span><span class="arrow">→</span>
+  <span class="step"><i>2</i>点 <b>刷新列表</b></span><span class="arrow">→</span>
+  <span class="step"><i>3</i>点项目卡片上的 <b>▶ 运行</b></span>
+  <span class="spacer"></span>
+  <button class="btn sm" onclick="openDir('launcher')">一键打开目录</button>
+  <button class="btn sm" onclick="pickFolder()">➕ 选择文件夹</button>
+</div>
+
+<div class="grid">
+  <!-- 左：项目 -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>📦 我的项目</h2><span class="count" id="pCount">0</span>
+      <button class="btn sm primary" onclick="pickFolder()" title="弹出 Windows 文件夹选择框，添加不在启动器目录里的项目">➕ 选择文件夹</button>
+      <div class="spacer"></div>
+      <span style="color:var(--sub);font-size:11.5px" id="launcherPath"></span>
+    </div>
+    <div class="panel-body">
+      <div class="cards" id="cards"></div>
+      <div class="field" style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)">
+        <label>或粘贴路径</label>
+        <input id="manualPath" placeholder="D:\code\myproject （不放进启动器也能直接跑）">
+        <button class="btn sm primary" onclick="runManual()">运行</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 右：设置 + 日志 -->
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <section class="panel">
+      <div class="panel-head"><h2>⚙️ 运行设置</h2><div class="spacer"></div>
+        <span style="color:var(--sub);font-size:11.5px">改完自动保存</span></div>
+      <div class="panel-body">
+        <div class="settings">
+          <h3>常用开关</h3>
+          <div class="switches">
+            <label class="sw"><input type="checkbox" id="s_isolate"> 独立依赖（各项目互不干扰）</label>
+            <label class="sw"><input type="checkbox" id="s_offline"> 完全离线（只用内置包）</label>
+            <label class="sw"><input type="checkbox" id="s_force"> 每次强制重装依赖</label>
+          </div>
+          <div class="field"><label>镜像源</label>
+            <input id="s_index" placeholder="留空用默认；国内网络装包慢可一键填入">
+            <button class="btn sm" onclick="fillMirror()" title="填入清华镜像源">国内镜像</button></div>
+          <div class="field"><label>附加参数</label>
+            <input id="s_extra" placeholder="传给程序的参数，如 --port 8080（可留空）"></div>
+          <div class="hint">💡 一般全部留空即可。只有两个项目要求同一包的不同版本时才勾「独立依赖」；
+            镜像源和附加参数是<b>全局设置</b>，会应用到之后启动的每个项目，不用时记得清空。<br>
+            ⚠️ 如果程序运行时需要你敲键盘输入（<code>input()</code>），请改用「把文件夹拖到 bat 上」的命令行方式，
+            可视化页面里的日志是只读的，没法往里打字。</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm" onclick="openDir('wheels')">📚 离线包目录</button>
+          <button class="btn sm" onclick="openDir('portable')">🐍 内置环境目录</button>
+          <button class="btn sm" onclick="openDir('apps')">📁 apps 目录</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="logbar">
+        <span class="status" id="runStatus"><span class="dot"></span><span id="statusText">尚未运行</span></span>
+        <div class="spacer"></div>
+        <select id="logSelect" class="entry" style="width:auto;min-width:130px;max-width:210px" onchange="switchLog()"></select>
+        <button class="btn sm primary" id="btnFix" style="display:none" onclick="fixOtel()">🩹 一键修复</button>
+        <button class="btn sm" id="btnStop" onclick="stopRun()" disabled>⏹ 停止</button>
+        <button class="btn sm ghost" onclick="clearLog()">清空</button>
+      </div>
+      <div id="logbox"><span class="l-sep">等待运行… 点左侧项目卡片上的「▶ 运行」，日志会实时出现在这里。</span></div>
+      <div class="logfoot">
+        <span>日志每 0.4 秒自动刷新</span><div class="spacer"></div>
+        <span id="logMeta"></span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<footer>
+  服务只监听 127.0.0.1，仅本机可访问 · 关掉黑色窗口或点「退出控制台」即完全退出<br>
+  拖拽项目文件夹到 bat 图标上，仍可直接用命令行方式启动
+</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let projects = [], currentRun = null, since = 0, timer = null, settingsLoaded = false;
+let finishedSeen = {};   // 只在「刚结束」时刷新一次卡片，避免每 400ms 重渲染
+let hinted = new Set();  // 报错时的人话提示，同一次运行只提示一次
+let fixPath = '';        // 当前日志对应的项目路径，供「一键修复」使用
+const HINTS = [
+  {id:'otel', showFix:true,
+   re:/Exception in ASGI application|get_logger\(\) takes \d+ positional|startup-events.*code 500|Couldn't start the app/i,
+   text:'💡 这不是网络或代理问题，是依赖版本打架：FastAPI 0.165.x 里调用 opentelemetry 的写法，和刚装上的 opentelemetry-api 1.46.0 对不上，服务一启动就 500。点日志栏的「🩹 一键修复」即可（会自动在 requirements.txt 加一行版本约束并清掉旧依赖）；也可以自己加一行 opentelemetry-api<1.46.0，再点卡片上的「🧹 清理」重新运行。'},
+  {id:'module',
+   re:/^\s*(ModuleNotFoundError|ImportError)\b|ModuleNotFoundError:\s*No module named/i,
+   text:'💡 找不到模块。如果它是项目里自己写的文件夹（如 backend），请确认它和入口 .py 在同一层、项目是整体拷进来的；如果是第三方库，把包名写进 requirements.txt（可点卡片上的「📝 清单」直接打开编辑），下次点运行会自动安装。'},
+  {id:'pip',
+   re:/依赖安装失败|ERROR: Could not|pip.*failed/i,
+   text:'💡 依赖没装成功。先点「国内镜像」再运行；断网的话，把下载好的 .whl 放进离线包目录并勾选「完全离线」。'},
+  {id:'missing_pip',
+   re:/没有 pip|pip is missing/i,
+   text:'💡 内置环境不完整，请重新解压完整工具包，不要删 python-portable 里的 Lib\\site-packages。'},
+  {id:'gradio_css',
+   re:/parameters have been moved from the Blocks constructor/i,
+   text:'💡 这只是 Gradio 6 的兼容性提醒：css 参数建议从 Blocks() 挪到 launch()。目前只是警告、不影响启动，暂时不用管；若以后升级后报错，把 gr.Blocks(css=CSS) 改成 demo.launch(css=CSS) 即可。'}
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function toast(msg, bad){
+  const t = $('toast'); t.textContent = msg; t.className = 'toast show' + (bad ? ' bad' : '');
+  clearTimeout(t._t); t._t = setTimeout(() => t.className = 'toast', 2600);
+}
+async function api(path, body){
+  const opt = body === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'},
+                                          body: JSON.stringify(body)};
+  const r = await fetch(path, opt);
+  return r.json().catch(() => ({ok:false,error:'返回内容异常'}));
+}
+
+/* ---------- 环境 ---------- */
+async function loadStatus(){
+  const s = await api('/api/status');
+  if(!s.ok) return;
+  const badge = $('envBadge');
+  const ready = s.portable ? s.sitecustomize : true;
+  const label = s.portable ? '内置' : '系统';
+  if(ready){
+    badge.className='badge';
+    badge.innerHTML='<span class="dot"></span>'+label+' Python '+esc(s.python)+' · 环境就绪';
+  }else{
+    badge.className='badge bad';
+    badge.innerHTML='<span class="dot"></span>'+label+' Python '+esc(s.python)+' · 路径补丁缺失，请重新解压完整包';
+  }
+  $('launcherPath').textContent = s.launcher;
+  const sel = $('logSelect'), keep = sel.value;
+  sel.innerHTML = (s.runs.length ? '' : '<option value="">（暂无运行记录）</option>') +
+    s.runs.slice().reverse().map(r =>
+      `<option value="${r.id}">${esc(r.name)} #${r.id} ${r.finished ? (r.stopped?'■ 已停止':(r.exit_code===0?'✔':'退出 '+r.exit_code)) : '● 运行中'}</option>`).join('');
+  if(keep && [...sel.options].some(o=>o.value===keep)) sel.value = keep;
+  else if(currentRun != null && [...sel.options].some(o=>o.value==String(currentRun))) sel.value = String(currentRun);
+  if(!timer) timer = setInterval(pollLogs, 400);
+}
+
+/* ---------- 项目列表 ---------- */
+function renderProjects(){
+  $('pCount').textContent = projects.length;
+  if(!projects.length){
+    $('cards').innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="big">📂</div>'+
+      '还没有发现项目<br><span style="font-size:12px">把 Python 项目文件夹整个放进启动器目录，然后点「刷新列表」</span></div>';
+    return;
+  }
+  $('cards').innerHTML = projects.map((p,i) => {
+    const tags = [];
+    if(p.requirements) tags.push(`<span class="tag blue">${p.req_count} 个依赖</span>`);
+    else tags.push('<span class="tag">无依赖清单</span>');
+    if(p.requirements) tags.push(p.installed
+      ? '<span class="tag green">依赖已就绪</span>'
+      : '<span class="tag amber">首次运行将自动安装</span>');
+    if(p.pinned) tags.push('<span class="tag blue">外部添加</span>');
+    if(p.running) tags.push('<span class="tag green">● 运行中</span>');
+    else if(p.last_stopped) tags.push('<span class="tag">上次已手动停止</span>');
+    else if(p.last_exit !== null && p.last_exit !== undefined)
+      tags.push(p.last_exit === 0 ? '<span class="tag green">上次运行成功</span>'
+                                  : `<span class="tag red">上次退出码 ${p.last_exit}</span>`);
+    const opts = (p.entries.length ? p.entries : [p.suggested]).map(e =>
+      `<option value="${esc(e)}" ${e===p.suggested?'selected':''}>${esc(e)}</option>`).join('');
+    return `<div class="card ${p.running?'running':''}">
+      <div class="card-top"><div class="ico">${p.running?'●':'▶'}</div>
+        <div style="min-width:0"><div class="cname">${esc(p.name)}</div>
+        <div class="cpath" title="${esc(p.path)}">${esc(p.path)}</div></div></div>
+      <div class="tags">${tags.join('')}</div>
+      <select class="entry" id="entry_${i}" title="入口文件">${opts}</select>
+      <div class="cbtns">
+        <button class="btn sm primary" ${p.running?'disabled':''} onclick="runProject(${i})">${p.running?'● 运行中':'▶ 运行'}</button>
+        <button class="btn sm" onclick="openProject(${i})">📂 打开</button>
+        <button class="btn sm" onclick="editReq(${i})" title="用记事本打开这个项目的 requirements.txt">📝 清单</button>
+        <button class="btn sm" onclick="cleanDeps(${i})" title="删掉装好的旧依赖，下次运行会按 requirements.txt 重装">🧹 清理</button>
+        ${p.running?`<button class="btn sm danger" onclick="stopRun(${p.run_id})">⏹ 停止</button>`:''}
+        ${p.pinned?`<button class="btn sm ghost" onclick="unpin(${i})" title="从列表移除（不会删除文件）">移除</button>`:''}
+      </div></div>`;
+  }).join('');
+}
+async function refresh(){
+  const r = await api('/api/projects');
+  if(r.ok){ projects = r.projects; renderProjects(); }
+  await loadStatus();
+}
+
+/* ---------- 设置 ---------- */
+function readSettings(){
+  return {isolate:$('s_isolate').checked, offline:$('s_offline').checked,
+          force:$('s_force').checked, index:$('s_index').value.trim(), extra:$('s_extra').value.trim()};
+}
+async function loadSettings(){
+  const r = await api('/api/settings'); if(!r.ok) return;
+  const s = r.settings;
+  $('s_isolate').checked=!!s.isolate; $('s_offline').checked=!!s.offline;
+  $('s_force').checked=!!s.force; $('s_index').value=s.index||''; $('s_extra').value=s.extra||'';
+  settingsLoaded = true;
+  ['s_isolate','s_offline','s_force','s_index','s_extra'].forEach(id =>
+    $(id).addEventListener('change', () => api('/api/settings', readSettings())));
+}
+function fillMirror(){
+  if(!$('s_index').value.trim()){
+    $('s_index').value='https://pypi.tuna.tsinghua.edu.cn/simple';
+    api('/api/settings', readSettings()); toast('已填入清华镜像源');
+  }else toast('镜像源已填写');
+}
+
+/* ---------- 运行 / 停止 ---------- */
+async function runProject(i){
+  const p = projects[i]; if(!p) return;
+  const sel = $('entry_'+i);
+  const entry = (sel ? sel.value : '') || p.suggested;
+  await api('/api/settings', readSettings());
+  const r = await api('/api/run', {path:p.path, entry:entry, ...readSettings()});
+  if(!r.ok){ toast(r.error || '启动失败', true); return; }
+  onNewRun(r.run_id, r.name);
+  toast('已启动：'+r.name+'，日志见右侧');
+  refresh();
+}
+async function runManual(){
+  const path = $('manualPath').value.trim();
+  if(!path){ toast('请先粘贴项目文件夹路径', true); return; }
+  await api('/api/settings', readSettings());
+  const r = await api('/api/run', {path:path, entry:'', ...readSettings()});
+  if(!r.ok){ toast(r.error || '启动失败', true); return; }
+  onNewRun(r.run_id, path.split(/[\\/]/).pop());
+  toast('已启动，日志见右侧');
+  refresh();
+}
+async function pickFolder(){
+  toast('正在打开文件夹选择窗口，请在弹出的窗口里选项目…');
+  const r = await api('/api/pick', {});
+  if(!r.ok){ toast(r.error || '无法打开选择窗口', true); return; }
+  const p = await api('/api/pin', {path:r.path});
+  if(!p.ok){ toast(p.error || '添加失败', true); return; }
+  toast('已添加到列表：'+(p.name || r.path));
+  refresh();
+}
+async function unpin(i){
+  const path = projects[i] && projects[i].path;
+  if(!path) return;
+  const r = await api('/api/unpin', {path:path});
+  if(!r.ok){ toast(r.error || '移除失败', true); return; }
+  toast('已从列表移除（文件没有被删除）');
+  refresh();
+}
+async function editReq(i){
+  const path = projects[i] && projects[i].path;
+  if(!path) return;
+  const r = await api('/api/edit_req', {path:path});
+  if(!r.ok){ toast(r.error || '打开失败', true); return; }
+  toast(r.created ? '已新建一个 requirements.txt 并打开，写好后点「🧹 清理」再运行'
+                  : '已打开 requirements.txt，改完保存后点「🧹 清理」再运行');
+}
+async function cleanDeps(i){
+  const path = projects[i] && projects[i].path;
+  if(!path) return;
+  if(!confirm('清理「'+projects[i].name+'」已安装的依赖？\n只会删掉 .pydeps 和依赖指纹，不会动你的项目文件。\n下次点「▶ 运行」会重新按 requirements.txt 安装。')) return;
+  const r = await api('/api/clean', {path:path});
+  if(!r.ok){ toast(r.error || '清理失败', true); return; }
+  toast(r.message || '已清理，重新点运行即可');
+  refresh();
+}
+async function fixOtel(){
+  if(!fixPath){ toast('没有找到对应的项目路径，请改用项目卡片上的「📝 清单」手动加一行', true); return; }
+  if(!confirm('将自动做两件事：\n1. 在 requirements.txt 里加（或改）一行  opentelemetry-api<1.46.0\n2. 清理旧依赖，下次运行自动重装\n\n原文件会备份为 requirements.txt.bak。继续？')) return;
+  const r = await api('/api/fix_otel', {path:fixPath});
+  if(!r.ok){ toast(r.error || '修复失败', true); return; }
+  toast(r.message || '已修复，请重新点「▶ 运行」');
+  refresh();
+}
+function onNewRun(id, name){
+  currentRun = id; since = 0; finishedSeen[id] = false; hinted.clear();
+  $('btnFix').style.display='none';
+  $('logbox').innerHTML='';
+  $('statusText').textContent = '正在启动：'+name;
+  $('runStatus').className='status live';
+  $('btnStop').disabled=false;
+  $('logMeta').textContent = '任务 #'+id;
+  pollLogs();
+}
+async function stopRun(id){
+  const r = await api('/api/stop', {run_id: id ?? currentRun});
+  toast(r.ok ? '已发送停止指令' : (r.error||'无法停止'), !r.ok);
+  setTimeout(refresh, 700);
+}
+function switchLog(){
+  const v = parseInt($('logSelect').value, 10);
+  if(!v) return;
+  currentRun = v; since = 0; finishedSeen[v] = false; hinted.clear();
+  $('btnFix').style.display='none';
+  $('logbox').innerHTML=''; pollLogs();
+}
+function clearLog(){ $('logbox').innerHTML=''; }
+
+/* ---------- 日志 ---------- */
+function classify(line){
+  if(/^[-=]{6,}$/.test(line.trim())) return 'l-sep';
+  if(/\[错误\]|Traceback|Error:|ERROR|失败/.test(line)) return 'l-err';
+  if(/\[提示\]|WARNING|警告|Warning/.test(line)) return 'l-warn';
+  if(/\[\d\/4\]/.test(line)) return 'l-step';
+  if(/^\s*\$ /.test(line)) return 'l-cmd';
+  if(/完成|就绪|已由离线|跳过安装|✔|\[OK\]|Successfully|成功/.test(line)) return 'l-ok';
+  if(/^\[控制台\]|^\[\d\/\d\]|^    /.test(line)) return 'l-info';
+  return 'l-plain';
+}
+function appendLines(lines){
+  if(!lines.length) return;
+  const box=$('logbox');
+  if(box.querySelector('.l-sep') && box.children.length===1) box.innerHTML='';
+  const frag=document.createElement('div');
+  let html='';
+  lines.forEach(l=>{
+    html += `<div class="${classify(l)}">${esc(l)||' '}</div>`;
+    // 启动器自己打印的「[提示] ...」不是程序报错，不能拿来触发人话提示
+    if(/^\s*\[提示\]/.test(l)) return;
+    HINTS.forEach((h,i)=>{
+      if(h.re.test(l) && !hinted.has(i)){
+        hinted.add(i);
+        html += `<div class="l-hint">${esc(h.text)}</div>`;
+        if(h.showFix && fixPath) $('btnFix').style.display='inline-flex';
+      }
+    });
+  });
+  frag.innerHTML = html;
+  box.appendChild(frag);
+  box.scrollTop = box.scrollHeight;
+}
+async function pollLogs(){
+  if(currentRun == null) return;
+  try{
+    const r = await api(`/api/logs?id=${currentRun}&since=${since}`);
+    since = r.next ?? since;
+    if(r.project) fixPath = r.project;
+    appendLines(r.lines || []);
+    if(r.finished){
+      $('runStatus').className = r.stopped ? 'status' : ('status ' + (r.exit_code===0?'':'fail'));
+      $('statusText').textContent = r.stopped ? '已手动停止 ■'
+        : (r.exit_code===0 ? '运行结束 · 成功 ✔' : `运行结束 · 退出码 ${r.exit_code}`);
+      $('btnStop').disabled = true;
+      $('logMeta').textContent = `任务 #${r.id} · 共 ${since} 行`;
+      if(!finishedSeen[r.id]){ finishedSeen[r.id] = true; refresh(); }
+    }else{
+      const st=$('runStatus');
+      if(!st.classList.contains('live')) st.className='status live';
+      $('statusText').textContent = '运行中：'+(r.name||'');
+      $('btnStop').disabled = false;
+    }
+  }catch(e){ /* 服务关闭时静默 */ }
+}
+
+/* ---------- 目录 / 退出 ---------- */
+async function openDir(target){
+  const r = await api('/api/open', {target:target});
+  if(!r.ok) toast(r.error||'打开失败', true);
+  else toast('已打开文件夹，把项目拖进去后回来点「刷新列表」');
+}
+function openProject(i){
+  api('/api/open', {target:'', path:projects[i].path}).then(r=>{
+    if(!r.ok) toast(r.error||'打开失败', true);
+  });
+}
+async function shutdown(){
+  if(!confirm('退出可视化控制台？正在运行的程序会一并停止。')) return;
+  await api('/api/shutdown');
+  if(timer) clearInterval(timer);
+  document.body.innerHTML='<div style="display:grid;place-items:center;height:100vh;'+
+    'font-family:Microsoft YaHei,sans-serif;color:#79829b;text-align:center">'+
+    '<div><div style="font-size:44px">👋</div><h2>控制台已关闭</h2>'+
+    '<p>可以关掉黑色窗口了。下次双击 bat 即可重新打开。</p></div></div>';
+}
+
+(async function init(){
+  await loadSettings();
+  await refresh();
+  // 若已有运行中的任务，自动接着看它的日志
+  const s = await api('/api/status');
+  const live = (s.runs||[]).filter(r=>!r.finished).pop();
+  if(live){ currentRun=live.id; since=0; hinted.clear(); $('btnFix').style.display='none';
+            $('logbox').innerHTML=''; pollLogs(); }
+  setInterval(loadStatus, 3000);
+})();
+</script>
+</body>
+</html>
